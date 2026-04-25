@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { X } from "lucide-react";
 import type { Editor } from "@/lib/types";
 import { previewVideoStyle } from "@/lib/preview-styles";
@@ -20,27 +20,53 @@ export function StylePreviewModal({
   const afterRef = useRef<HTMLVideoElement>(null);
 
   const preset = useMemo(
-    () =>
-      previewVideoStyle(
-        editor?.previewStyle ?? "cinematic"
-      ),
+    () => previewVideoStyle(editor?.previewStyle ?? "cinematic"),
     [editor?.previewStyle]
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open || !editor) return;
-    const b = beforeRef.current;
-    const a = afterRef.current;
-    if (!b || !a) return;
-    a.playbackRate = preset.playbackRate;
-    const sync = () => {
-      if (Math.abs(a.currentTime - b.currentTime) > 0.15) {
-        a.currentTime = b.currentTime;
+
+    const before = beforeRef.current;
+    const after = afterRef.current;
+    if (!before || !after) return;
+
+    after.playbackRate = preset.playbackRate;
+
+    const syncTime = () => {
+      if (Math.abs(after.currentTime - before.currentTime) > 0.08) {
+        after.currentTime = before.currentTime;
       }
     };
-    b.addEventListener("timeupdate", sync);
-    return () => b.removeEventListener("timeupdate", sync);
-  }, [open, editor, preset.playbackRate]);
+
+    const mirrorPlay = () => {
+      after.playbackRate = preset.playbackRate;
+      void after.play().catch(() => {});
+    };
+
+    const mirrorPause = () => {
+      after.pause();
+    };
+
+    before.addEventListener("timeupdate", syncTime);
+    before.addEventListener("play", mirrorPlay);
+    before.addEventListener("pause", mirrorPause);
+
+    before.muted = true;
+    after.muted = true;
+    before.load();
+    after.load();
+
+    void before.play().then(mirrorPlay).catch(() => {});
+
+    return () => {
+      before.removeEventListener("timeupdate", syncTime);
+      before.removeEventListener("play", mirrorPlay);
+      before.removeEventListener("pause", mirrorPause);
+      before.pause();
+      after.pause();
+    };
+  }, [open, editor, videoUrl, preset.playbackRate]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -79,15 +105,17 @@ export function StylePreviewModal({
         <div className="grid gap-4 md:grid-cols-2">
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Before
+              Before (use controls to scrub)
             </p>
             <div className="overflow-hidden rounded-2xl border border-border bg-black">
               <video
+                key={`before-${videoUrl}-${editor.id}`}
                 ref={beforeRef}
                 src={videoUrl}
                 className="aspect-video w-full object-cover"
                 controls
                 playsInline
+                preload="auto"
                 loop
                 muted
               />
@@ -95,27 +123,30 @@ export function StylePreviewModal({
           </div>
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Simulated after
+              Simulated after (mirrors left)
             </p>
-            <div className="overflow-hidden rounded-2xl border border-border bg-black">
+            <div
+              className="overflow-hidden rounded-2xl border border-border bg-black"
+              style={{ filter: preset.filter }}
+            >
               <video
+                key={`after-${videoUrl}-${editor.id}`}
                 ref={afterRef}
                 src={videoUrl}
                 className="aspect-video w-full object-cover"
-                style={{
-                  filter: preset.filter,
-                }}
-                controls
                 playsInline
+                preload="auto"
                 loop
                 muted
+                tabIndex={-1}
+                aria-hidden
               />
             </div>
           </div>
         </div>
         <p className="mt-4 text-center text-xs text-text-muted">
-          Demo transformation using CSS filters and playback speed — not final
-          picture lock.
+          Left player drives playback; right side mirrors with demo grade +
+          speed. Filter is on the wrapper so decoding stays stable.
         </p>
       </div>
     </div>

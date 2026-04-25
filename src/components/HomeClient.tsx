@@ -7,9 +7,7 @@ import { WorkflowStrip } from "./WorkflowStrip";
 import type { ProjectAnalysis } from "@/lib/types";
 import type { MatchSessionPayload } from "@/lib/session-types";
 import { MATCH_SESSION_KEY } from "@/lib/session-types";
-
-const DEMO_CLIP =
-  "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
+import { DEMO_VIDEO_MP4 } from "@/lib/demo-video";
 
 export function HomeClient() {
   const router = useRouter();
@@ -58,6 +56,7 @@ export function HomeClient() {
         analysis: ProjectAnalysis;
         source?: string;
       };
+      setPreviewAnalysis(analyzeJson.analysis);
 
       const matchRes = await fetch("/api/match", {
         method: "POST",
@@ -75,13 +74,12 @@ export function HomeClient() {
         matches: matchJson.matches,
         preferenceBoost: {},
         analyzeSource: analyzeJson.source,
-        previewBaseUrl: DEMO_CLIP,
+        previewBaseUrl: DEMO_VIDEO_MP4,
       };
       sessionStorage.setItem(MATCH_SESSION_KEY, JSON.stringify(payload));
       router.push("/results");
     } catch {
       setError("Something went wrong. Try again in a moment.");
-    } finally {
       setLoading(false);
     }
   };
@@ -106,7 +104,10 @@ export function HomeClient() {
         </div>
 
         <div className="mt-8">
-          <WorkflowStrip active="input" analysis={previewAnalysis} />
+          <WorkflowStrip
+            active={loading ? "ai" : "input"}
+            analysis={previewAnalysis}
+          />
         </div>
 
         <div className="mt-10 flex flex-col gap-4">

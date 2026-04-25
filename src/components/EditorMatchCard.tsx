@@ -32,6 +32,8 @@ export function EditorMatchCard({
           muted
           playsInline
           loop
+          preload="auto"
+          controls
           autoPlay={!!highlight}
         />
         <div

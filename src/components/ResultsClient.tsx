@@ -95,7 +95,11 @@ export function ResultsClient() {
           />
         </div>
         <div className="mt-8">
-          <WorkflowStrip active="matches" analysis={payload.analysis} />
+          <WorkflowStrip
+            active="matches"
+            analysis={payload.analysis}
+            completedSteps={["input", "ai"]}
+          />
         </div>
       </section>
 

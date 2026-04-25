@@ -1,11 +1,10 @@
 import type { Editor } from "@/lib/types";
+import { DEMO_VIDEO_MP4 } from "@/lib/demo-video";
 
-const SAMPLE =
-  "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4";
-const SAMPLE2 =
-  "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4";
-const SAMPLE3 =
-  "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4";
+/** Same short public clip for all cards — reliable vs. hotlink/CDN blocks */
+const SAMPLE = DEMO_VIDEO_MP4;
+const SAMPLE2 = DEMO_VIDEO_MP4;
+const SAMPLE3 = DEMO_VIDEO_MP4;
 
 export const EDITORS: Editor[] = [
   {
